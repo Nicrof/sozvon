@@ -1157,7 +1157,7 @@ async function toggleMic() {
 const PUBNUB_HOSTS = ['https://ps.pndsn.com', 'https://pubsub.pubnub.com'];
 const RELAY_VERSION = 'sozvon2';
 const RELAY_PREFIX = 'SZV1:';
-const RELAY_CHUNK_CHARS = 1000;
+const RELAY_CHUNK_CHARS = 1800;
 
 const transport = {
   mode: null,
@@ -1351,8 +1351,31 @@ async function startRelayTransport() {
     name: state.name,
   });
 
-  // Отправляем строго по очереди: порядок сообщений важен для SDP. Длинные
-  // SDP режем на куски по 1000 символов, чтобы URL запроса был коротким.
+  // Один кусок — один запрос publish. Таймаут и повтор обязательны: без них
+  // зависший запрос навсегда останавливал бы всю очередь сигналинга.
+  const publishChunk = async (envelope) => {
+    const url = `${base()}/publish/demo/demo/0/${channel}/0/${encodeURIComponent(JSON.stringify(envelope))}`;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      try {
+        const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        await res.text().catch(() => {});
+        if (res.ok) return true;
+        if (res.status >= 400 && res.status < 500 && res.status !== 429) return false;
+      } catch {
+        /* сеть моргнула — повторим */
+      } finally {
+        clearTimeout(timer);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+    }
+    return false;
+  };
+
+  // Сообщения уходят строго по очереди (порядок важен для SDP), а куски
+  // одного длинного SDP — параллельно: их сборка на приёме не зависит от
+  // порядка, зато задержка не растёт с каждым куском.
   let sendQueue = Promise.resolve();
   const publish = (message) => {
     const mid = Math.random().toString(36).slice(2, 10);
@@ -1362,14 +1385,8 @@ async function startRelayTransport() {
     for (let i = 0; i < body.length; i += RELAY_CHUNK_CHARS) parts.push(body.slice(i, i + RELAY_CHUNK_CHARS));
     const envelopes = parts.map((part, index) => ({ t: 'szv', id, i: index, n: parts.length, p: part }));
     sendQueue = sendQueue.then(async () => {
-      for (const envelope of envelopes) {
-        if (closed) return;
-        const url = `${base()}/publish/demo/demo/0/${channel}/0/${encodeURIComponent(JSON.stringify(envelope))}`;
-        try {
-          const res = await fetch(url, { cache: 'no-store' });
-          await res.text().catch(() => {});
-        } catch {}
-      }
+      if (closed) return;
+      await Promise.all(envelopes.map((envelope) => publishChunk(envelope)));
     });
     return sendQueue;
   };
