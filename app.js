@@ -1539,7 +1539,15 @@ async function startRelayTransport() {
   transport.close = closeStreams;
 
   transport.sayBye = () => {
-    publish({ v: 1, room: state.room, from: state.id, to: '*', type: 'bye' });
+    // Шлём мимо очереди и с keepalive: leave() сразу закрывает канал, а при
+    // закрытии вкладки обычный fetch может не успеть уйти.
+    const message = { v: 1, room: state.room, from: state.id, to: '*', type: 'bye', mid: Math.random().toString(36).slice(2, 10) };
+    const body = RELAY_PREFIX + JSON.stringify(message);
+    const envelope = { t: 'szv', id: Math.random().toString(36).slice(2, 10), i: 0, n: 1, p: body };
+    const url = `${base()}/publish/demo/demo/0/${channel}/0/${encodeURIComponent(JSON.stringify(envelope))}`;
+    try {
+      fetch(url, { cache: 'no-store', keepalive: true }).catch(() => {});
+    } catch {}
   };
 
   transport.onPeerGone = () => {
