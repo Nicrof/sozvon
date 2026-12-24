@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>Созвон</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236373ff'/%3E%3Cpath d='M16 7a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0v-4a4 4 0 0 0-4-4Z' fill='white'/%3E%3Cpath d='M9 15a7 7 0 0 0 14 0M16 22v3' stroke='white' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+          <rect x="1" y="1" width="22" height="22" rx="7" fill="url(#g1)"/>
+          <path d="M12 6.6a2.9 2.9 0 0 0-2.9 2.9v3.1a2.9 2.9 0 0 0 5.8 0V9.5A2.9 2.9 0 0 0 12 6.6Z" fill="#fff"/>
+          <path d="M7.4 13.4a4.6 4.6 0 0 0 9.2 0M12 18v2.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>
+          <defs><linearGradient id="g1" x1="0" y1="0" x2="24" y2="24">
+            <stop stop-color="#6373ff"/><stop offset="1" stop-color="#8f7bff"/>
+          </linearGradient></defs>
+        </svg>
+      </span>
+      <span class="brand-name">Созвон</span>
+    </div>
+
+    <div class="topbar-right">
+      <button class="chip" id="inviteBtn" type="button" hidden title="Скопировать ссылку-приглашение">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1 1"/>
+          <path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1-1"/>
+        </svg>
+        <span id="roomCode">——————</span>
+      </button>
+
+      <div class="status" id="status" data-kind="idle">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="statusText">Не подключено</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="lobby" id="lobby">
+      <div class="lobby-head">
+        <h1>Голосовая комната</h1>
+        <p class="sub">Заходите вдвоём: говорите, мьютьте микрофон и показывайте экран со звуком.</p>
+      </div>
+
+      <label class="field">
+        <span>Ваше имя</span>
+        <input id="nameInput" type="text" maxlength="24" placeholder="Например, Никита" autocomplete="nickname">
+      </label>
+
+      <label class="field">
+        <span>Код комнаты</span>
+        <div class="row">
+          <input id="roomInput" type="text" maxlength="12" placeholder="AB12CD" autocomplete="off" spellcheck="false" autocapitalize="characters">
+          <button class="icon-btn" id="randomRoom" type="button" title="Придумать новый код">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 5v6h-6"/>
+            </svg>
+          </button>
+        </div>
+      </label>
+
+      <button class="primary" id="joinBtn" type="button">Войти в комнату</button>
+      <p class="hint" id="lobbyHint">Создайте комнату и отправьте другу ссылку — он войдёт в один клик.</p>
+    </section>
+
+    <section class="call" id="call" hidden>
+      <div class="screen" id="screenStage" hidden>
+        <video id="screenVideo" autoplay playsinline></video>
+        <div class="screen-empty" id="screenEmpty" hidden>Подключаем демонстрацию…</div>
+        <div class="screen-bar">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="screen-label" id="screenLabel">Демонстрация экрана</span>
+          <span class="screen-audio" id="screenAudioNote" hidden>
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 9v6h3.5L13 19V5L7.5 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>
+            </svg>
+            со звуком
+          </span>
+          <button class="screen-audio-btn" id="screenAudioBtn" type="button" hidden>Включить звук</button>
+        </div>
+
+        <div class="screen-tools">
+          <div class="screen-sources" id="screenSources" hidden></div>
+          <button class="screen-fs" id="screenFsBtn" type="button" title="На весь экран (F)" aria-label="На весь экран">
+            <svg class="i-max" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+            </svg>
+            <svg class="i-min" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="people" id="people"></div>
+    </section>
+  </main>
+
+  <footer class="controls" id="controls" hidden>
+    <div class="controls-inner">
+      <button class="ctl" id="micBtn" type="button" aria-pressed="false" title="Микрофон (M)">
+        <svg class="i-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>
+        </svg>
+        <svg class="i-off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 9v1.5a3 3 0 0 0 4.6 2.5M9 5.2A3 3 0 0 1 15 5.5V11"/>
+          <path d="M5.5 11a6.5 6.5 0 0 0 10 5.6M12 17.5V21M8.5 21h7M3.5 3.5l17 17"/>
+        </svg>
+      </button>
+
+      <button class="ctl" id="shareBtn" type="button" aria-pressed="false" title="Демонстрация экрана">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M9 21h6M12 17v4"/>
+          <path d="M12 13.5V7.5M9.5 10 12 7.5l2.5 2.5"/>
+        </svg>
+      </button>
+
+      <button class="ctl" id="audioBtn" type="button" title="Микрофон и динамики">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h8M16 17h4"/>
+          <circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="14" cy="17" r="2"/>
+        </svg>
+      </button>
+
+      <button class="ctl danger" id="leaveBtn" type="button" title="Выйти из комнаты">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15.5 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9.5"/>
+          <path d="M18 8.5 21.5 12 18 15.5M10 12h11.5"/>
+        </svg>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<div class="sheet" id="audioSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="audioTitle">
+    <div class="sheet-head">
+      <h2 id="audioTitle">Микрофон и звук</h2>
+      <button class="sheet-close" id="audioClose" type="button" title="Закрыть">×</button>
+    </div>
+
+    <label class="field">
+      <span>Микрофон</span>
+      <select id="micSelect"></select>
+    </label>
+
+    <label class="field">
+      <span>Динамики или наушники</span>
+      <select id="outSelect"></select>
+    </label>
+
+    <button class="mini wide" id="testOutputBtn" type="button">Проверить динамики</button>
+    <button class="mini wide" id="repairAudioBtn" type="button">Не слышно собеседника? Обновить звук</button>
+
+    <p class="hint" id="audioHint">
+      Громкость собеседника — правый клик по его плашке.
+    </p>
+  </div>
+</div>
+
+<div class="popover" id="volPopover" hidden>
+  <div class="popover-name" id="volName">Собеседник</div>
+  <input id="volRange" type="range" min="0" max="200" step="5" value="100" aria-label="Громкость собеседника">
+  <div class="popover-foot">
+    <span class="popover-value" id="volValue">100%</span>
+    <button class="mini" id="volReset" type="button">Сбросить</button>
+  </div>
+</div>
+
+<div class="diag" id="diag" hidden></div>
+
+<audio id="remoteAudio" autoplay></audio>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
